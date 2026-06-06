@@ -6,6 +6,7 @@ function e(string $value): string
 }
 
 $pageTitle = $title ?? 'Veranstaltungsportal';
+$isLoggedIn = isset($_SESSION['user_id']);
 
 ?>
 <!doctype html>
@@ -20,8 +21,16 @@ $pageTitle = $title ?? 'Veranstaltungsportal';
 <header class="site-header">
     <div class="container">
         <h1>Veranstaltungsportal</h1>
+
         <nav>
             <a href="index.php">Start</a>
+
+            <?php if ($isLoggedIn): ?>
+                <a href="index.php?action=logout">Logout</a>
+            <?php else: ?>
+                <a href="index.php?action=login">Login</a>
+                <a href="index.php?action=register">Registrieren</a>
+            <?php endif; ?>
         </nav>
     </div>
 </header>
