@@ -47,6 +47,7 @@ class EventController
             'event' => $details['event'],
             'participants' => $details['participants'],
             'isParticipant' => $details['isParticipant'],
+            'isOwner' => $details['isOwner'],
             'currentUser' => $this->authService->getCurrentUser(),
         ]);
     }
@@ -70,15 +71,7 @@ class EventController
         ];
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $formData = [
-                'title' => $_POST['title'] ?? '',
-                'description' => $_POST['description'] ?? '',
-                'event_datetime' => $_POST['event_datetime'] ?? '',
-                'location' => $_POST['location'] ?? '',
-                'category_id' => $_POST['category_id'] ?? '',
-                'max_participants' => $_POST['max_participants'] ?? '',
-            ];
-
+            $formData = $this->readEventFormData();
             $userId = $this->authService->getCurrentUserId();
 
             if ($userId === null) {
@@ -104,6 +97,88 @@ class EventController
             'formAction' => 'index.php?action=event_create',
             'buttonText' => 'Veranstaltung erstellen',
         ]);
+    }
+
+    public function edit(): void
+    {
+        if (!$this->authService->isLoggedIn()) {
+            header('Location: index.php?action=login');
+            exit;
+        }
+
+        $eventId = (int)($_GET['id'] ?? 0);
+        $userId = $this->authService->getCurrentUserId();
+
+        if ($eventId <= 0 || $userId === null) {
+            $this->notFound();
+            return;
+        }
+
+        $details = $this->eventService->getEventDetails($eventId, $userId);
+
+        if ($details === null || !$details['isOwner']) {
+            $this->notFound();
+            return;
+        }
+
+        $error = null;
+        $event = $details['event'];
+
+        $formData = [
+            'title' => $event['title'],
+            'description' => $event['description'],
+            'event_datetime' => date('Y-m-d\TH:i', strtotime($event['event_datetime'])),
+            'location' => $event['location'],
+            'category_id' => $event['category_id'],
+            'max_participants' => $event['max_participants'] ?? '',
+        ];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $formData = $this->readEventFormData();
+            $result = $this->eventService->updateEvent($eventId, $formData, $userId);
+
+            if ($result['success']) {
+                header('Location: index.php?action=event_detail&id=' . $eventId);
+                exit;
+            }
+
+            $error = $result['message'];
+        }
+
+        View::render('events_form', [
+            'title' => 'Veranstaltung bearbeiten',
+            'error' => $error,
+            'event' => $formData,
+            'categories' => $this->eventService->getCategories(),
+            'formAction' => 'index.php?action=event_edit&id=' . $eventId,
+            'buttonText' => 'Änderungen speichern',
+        ]);
+    }
+
+    public function delete(): void
+    {
+        if (!$this->authService->isLoggedIn()) {
+            header('Location: index.php?action=login');
+            exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->notFound();
+            return;
+        }
+
+        $eventId = (int)($_POST['event_id'] ?? 0);
+        $userId = $this->authService->getCurrentUserId();
+
+        if ($eventId <= 0 || $userId === null) {
+            $this->notFound();
+            return;
+        }
+
+        $this->eventService->deleteEvent($eventId, $userId);
+
+        header('Location: index.php?action=events');
+        exit;
     }
 
     public function join(): void
@@ -165,6 +240,20 @@ class EventController
         ]);
     }
 
+    public function search(): void
+    {
+        $query = $_GET['q'] ?? '';
+        $categoryId = isset($_GET['category_id']) ? (int)$_GET['category_id'] : null;
+
+        View::render('events_search', [
+            'title' => 'Veranstaltungen suchen',
+            'events' => $this->eventService->searchEvents($query, $categoryId),
+            'categories' => $this->eventService->getCategories(),
+            'query' => $query,
+            'selectedCategoryId' => $categoryId,
+        ]);
+    }
+
     public function notFound(): void
     {
         http_response_code(404);
@@ -173,5 +262,17 @@ class EventController
             'title' => 'Nicht gefunden',
             'message' => 'Die angeforderte Seite wurde nicht gefunden.',
         ]);
+    }
+
+    private function readEventFormData(): array
+    {
+        return [
+            'title' => $_POST['title'] ?? '',
+            'description' => $_POST['description'] ?? '',
+            'event_datetime' => $_POST['event_datetime'] ?? '',
+            'location' => $_POST['location'] ?? '',
+            'category_id' => $_POST['category_id'] ?? '',
+            'max_participants' => $_POST['max_participants'] ?? '',
+        ];
     }
 }

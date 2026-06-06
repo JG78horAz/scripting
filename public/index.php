@@ -52,9 +52,12 @@ try {
         'events' => $eventController->index(),
         'event_detail' => $eventController->detail(),
         'event_create' => $eventController->create(),
+        'event_edit' => $eventController->edit(),
+        'event_delete' => $eventController->delete(),
         'event_join' => $eventController->join(),
         'event_leave' => $eventController->leave(),
         'my_events' => $eventController->myEvents(),
+        'search' => $eventController->search(),
 
         'login' => $authController->login(),
         'register' => $authController->register(),

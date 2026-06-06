@@ -24,6 +24,7 @@ $isLoggedIn = isset($_SESSION['user_id']);
 
         <nav>
             <a href="index.php?action=events">Veranstaltungen</a>
+            <a href="index.php?action=search">Suche</a>
 
             <?php if ($isLoggedIn): ?>
                 <a href="index.php?action=event_create">Neue Veranstaltung</a>

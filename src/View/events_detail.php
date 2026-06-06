@@ -18,6 +18,31 @@
     <h3>Beschreibung</h3>
     <p><?= nl2br(e($event['description'])) ?></p>
 
+    <?php if (!empty($isOwner)): ?>
+        <hr>
+
+        <h3>Verwaltung</h3>
+
+        <p>
+            <a class="button-link" href="index.php?action=event_edit&id=<?= e((string)$event['id']) ?>">
+                Veranstaltung bearbeiten
+            </a>
+        </p>
+
+        <form
+            method="post"
+            action="index.php?action=event_delete"
+            onsubmit="return confirm('Veranstaltung wirklich löschen?');"
+        >
+            <input type="hidden" name="event_id" value="<?= e((string)$event['id']) ?>">
+            <button type="submit">Veranstaltung löschen</button>
+        </form>
+    <?php endif; ?>
+
+    <hr>
+
+    <h3>Teilnahme</h3>
+
     <?php if (!empty($currentUser)): ?>
         <?php if ($isParticipant): ?>
             <form method="post" action="index.php?action=event_leave">

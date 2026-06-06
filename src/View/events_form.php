@@ -61,7 +61,7 @@
             id="max_participants"
             name="max_participants"
             min="1"
-            value="<?= e($event['max_participants'] ?? '') ?>"
+            value="<?= e((string)($event['max_participants'] ?? '')) ?>"
         >
 
         <button type="submit"><?= e($buttonText) ?></button>
