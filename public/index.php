@@ -50,13 +50,17 @@ try {
 
     match ($action) {
         'events' => $eventController->index(),
+        'event_detail' => $eventController->detail(),
         'event_create' => $eventController->create(),
+        'event_join' => $eventController->join(),
+        'event_leave' => $eventController->leave(),
+        'my_events' => $eventController->myEvents(),
 
         'login' => $authController->login(),
         'register' => $authController->register(),
         'logout' => $authController->logout(),
 
-        default => $eventController->index(),
+        default => $eventController->notFound(),
     };
 } catch (Throwable $e) {
     http_response_code(500);

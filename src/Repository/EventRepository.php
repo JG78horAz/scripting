@@ -17,18 +17,46 @@ class EventRepository
                 e.*,
                 c.name AS category_name,
                 u.username AS creator_name,
-                COUNT(ep.user_id) AS participant_count
+                (
+                    SELECT COUNT(*)
+                    FROM event_participants ep
+                    WHERE ep.event_id = e.id
+                ) AS participant_count
             FROM events e
             JOIN categories c ON c.id = e.category_id
             JOIN users u ON u.id = e.creator_id
-            LEFT JOIN event_participants ep ON ep.event_id = e.id
             WHERE e.event_datetime > NOW()
-            GROUP BY e.id
             ORDER BY e.event_datetime ASC
         ";
 
         $stmt = $this->pdo->query($sql);
         return $stmt->fetchAll();
+    }
+
+    public function findById(int $id): ?array
+    {
+        $sql = "
+            SELECT 
+                e.*,
+                c.name AS category_name,
+                u.username AS creator_name,
+                (
+                    SELECT COUNT(*)
+                    FROM event_participants ep
+                    WHERE ep.event_id = e.id
+                ) AS participant_count
+            FROM events e
+            JOIN categories c ON c.id = e.category_id
+            JOIN users u ON u.id = e.creator_id
+            WHERE e.id = ?
+        ";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$id]);
+
+        $event = $stmt->fetch();
+
+        return $event ?: null;
     }
 
     public function create(array $data): int
@@ -44,5 +72,99 @@ class EventRepository
         $stmt->execute($data);
 
         return (int)$this->pdo->lastInsertId();
+    }
+
+    public function getParticipants(int $eventId): array
+    {
+        $sql = "
+            SELECT u.id, u.username
+            FROM event_participants ep
+            JOIN users u ON u.id = ep.user_id
+            WHERE ep.event_id = ?
+            ORDER BY u.username ASC
+        ";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$eventId]);
+
+        return $stmt->fetchAll();
+    }
+
+    public function isParticipant(int $eventId, int $userId): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT COUNT(*) FROM event_participants WHERE event_id = ? AND user_id = ?'
+        );
+
+        $stmt->execute([$eventId, $userId]);
+
+        return (int)$stmt->fetchColumn() > 0;
+    }
+
+    public function addParticipant(int $eventId, int $userId): void
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT IGNORE INTO event_participants (event_id, user_id) VALUES (?, ?)'
+        );
+
+        $stmt->execute([$eventId, $userId]);
+    }
+
+    public function removeParticipant(int $eventId, int $userId): void
+    {
+        $stmt = $this->pdo->prepare(
+            'DELETE FROM event_participants WHERE event_id = ? AND user_id = ?'
+        );
+
+        $stmt->execute([$eventId, $userId]);
+    }
+
+    public function findCreatedByUser(int $userId): array
+    {
+        $sql = "
+            SELECT 
+                e.*,
+                c.name AS category_name,
+                (
+                    SELECT COUNT(*)
+                    FROM event_participants ep
+                    WHERE ep.event_id = e.id
+                ) AS participant_count
+            FROM events e
+            JOIN categories c ON c.id = e.category_id
+            WHERE e.creator_id = ?
+            ORDER BY e.event_datetime ASC
+        ";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$userId]);
+
+        return $stmt->fetchAll();
+    }
+
+    public function findJoinedByUser(int $userId): array
+    {
+        $sql = "
+            SELECT 
+                e.*,
+                c.name AS category_name,
+                u.username AS creator_name,
+                (
+                    SELECT COUNT(*)
+                    FROM event_participants ep2
+                    WHERE ep2.event_id = e.id
+                ) AS participant_count
+            FROM event_participants ep
+            JOIN events e ON e.id = ep.event_id
+            JOIN categories c ON c.id = e.category_id
+            JOIN users u ON u.id = e.creator_id
+            WHERE ep.user_id = ?
+            ORDER BY e.event_datetime ASC
+        ";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$userId]);
+
+        return $stmt->fetchAll();
     }
 }

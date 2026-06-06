@@ -28,6 +28,8 @@
                             / <?= e((string)$event['max_participants']) ?>
                         <?php endif; ?>
                     </p>
+
+                    <a href="index.php?action=event_detail&id=<?= e((string)$event['id']) ?>">Details ansehen</a>
                 </article>
             <?php endforeach; ?>
         </div>

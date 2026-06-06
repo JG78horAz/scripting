@@ -23,6 +23,22 @@ class EventService
         return $this->categoryRepository->findAll();
     }
 
+    public function getEventDetails(int $eventId, ?int $currentUserId): ?array
+    {
+        $event = $this->eventRepository->findById($eventId);
+
+        if ($event === null) {
+            return null;
+        }
+
+        return [
+            'event' => $event,
+            'participants' => $this->eventRepository->getParticipants($eventId),
+            'isParticipant' => $currentUserId !== null
+                && $this->eventRepository->isParticipant($eventId, $currentUserId),
+        ];
+    }
+
     public function createEvent(array $input, int $creatorId): array
     {
         $title = trim($input['title'] ?? '');
@@ -82,5 +98,42 @@ class EventService
         ]);
 
         return ['success' => true, 'message' => 'Veranstaltung wurde erstellt.'];
+    }
+
+    public function joinEvent(int $eventId, int $userId): array
+    {
+        $event = $this->eventRepository->findById($eventId);
+
+        if ($event === null) {
+            return ['success' => false, 'message' => 'Veranstaltung wurde nicht gefunden.'];
+        }
+
+        if ($this->eventRepository->isParticipant($eventId, $userId)) {
+            return ['success' => true, 'message' => 'Du bist bereits angemeldet.'];
+        }
+
+        if (
+            $event['max_participants'] !== null
+            && (int)$event['participant_count'] >= (int)$event['max_participants']
+        ) {
+            return ['success' => false, 'message' => 'Die maximale Teilnehmerzahl ist bereits erreicht.'];
+        }
+
+        $this->eventRepository->addParticipant($eventId, $userId);
+
+        return ['success' => true, 'message' => 'Teilnahme wurde gespeichert.'];
+    }
+
+    public function leaveEvent(int $eventId, int $userId): void
+    {
+        $this->eventRepository->removeParticipant($eventId, $userId);
+    }
+
+    public function getMyEvents(int $userId): array
+    {
+        return [
+            'createdEvents' => $this->eventRepository->findCreatedByUser($userId),
+            'joinedEvents' => $this->eventRepository->findJoinedByUser($userId),
+        ];
     }
 }
