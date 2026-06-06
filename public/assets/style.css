@@ -1,0 +1,39 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    color: #222;
+}
+
+.site-header {
+    background: #1f2937;
+    color: white;
+    padding: 1rem 0;
+    margin-bottom: 2rem;
+}
+
+.site-header h1 {
+    margin: 0 0 0.5rem 0;
+}
+
+.site-header a {
+    color: white;
+    text-decoration: none;
+    margin-right: 1rem;
+}
+
+.container {
+    width: min(100% - 2rem, 1000px);
+    margin: 0 auto;
+}
+
+.card {
+    background: white;
+    border-radius: 8px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
