@@ -23,9 +23,10 @@ $isLoggedIn = isset($_SESSION['user_id']);
         <h1>Veranstaltungsportal</h1>
 
         <nav>
-            <a href="index.php">Start</a>
+            <a href="index.php?action=events">Veranstaltungen</a>
 
             <?php if ($isLoggedIn): ?>
+                <a href="index.php?action=event_create">Neue Veranstaltung</a>
                 <a href="index.php?action=logout">Logout</a>
             <?php else: ?>
                 <a href="index.php?action=login">Login</a>

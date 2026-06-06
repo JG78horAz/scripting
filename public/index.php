@@ -19,11 +19,14 @@ spl_autoload_register(function (string $class): void {
 });
 
 use App\Controller\AuthController;
+use App\Controller\EventController;
 use App\Core\Database;
 use App\Core\Session;
-use App\Core\View;
+use App\Repository\CategoryRepository;
+use App\Repository\EventRepository;
 use App\Repository\UserRepository;
 use App\Service\AuthService;
+use App\Service\EventService;
 
 $config = require __DIR__ . '/../config/config.php';
 
@@ -34,21 +37,26 @@ try {
     $session = new Session();
 
     $userRepository = new UserRepository($pdo);
-    $authService = new AuthService($userRepository, $session);
-    $authController = new AuthController($authService);
+    $categoryRepository = new CategoryRepository($pdo);
+    $eventRepository = new EventRepository($pdo);
 
-    $action = $_GET['action'] ?? 'home';
+    $authService = new AuthService($userRepository, $session);
+    $eventService = new EventService($eventRepository, $categoryRepository);
+
+    $authController = new AuthController($authService);
+    $eventController = new EventController($eventService, $authService);
+
+    $action = $_GET['action'] ?? 'events';
 
     match ($action) {
+        'events' => $eventController->index(),
+        'event_create' => $eventController->create(),
+
         'login' => $authController->login(),
         'register' => $authController->register(),
         'logout' => $authController->logout(),
 
-        default => View::render('home', [
-            'title' => 'Veranstaltungsportal',
-            'message' => 'Projekt wurde erfolgreich eingerichtet.',
-            'currentUser' => $authService->getCurrentUser(),
-        ]),
+        default => $eventController->index(),
     };
 } catch (Throwable $e) {
     http_response_code(500);
