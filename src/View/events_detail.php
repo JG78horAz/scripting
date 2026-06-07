@@ -23,11 +23,11 @@
 
         <h3>Verwaltung</h3>
 
-        <p>
-            <a class="button-link" href="index.php?action=event_edit&id=<?= e((string)$event['id']) ?>">
-                Veranstaltung bearbeiten
-            </a>
-        </p>
+        <form method="get" action="index.php">
+            <input type="hidden" name="action" value="event_edit">
+            <input type="hidden" name="id" value="<?= e((string)$event['id']) ?>">
+            <button type="submit">Veranstaltung bearbeiten</button>
+        </form>
 
         <form
             method="post"

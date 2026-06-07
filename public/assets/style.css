@@ -81,6 +81,7 @@ form {
     display: grid;
     gap: 12px;
     max-width: 500px;
+    margin-bottom: 12px;
 }
 
 label {
